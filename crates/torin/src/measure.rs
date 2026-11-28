@@ -180,6 +180,14 @@ where
 
             layout_node.offset_x = node.offset_x;
             layout_node.offset_y = node.offset_y;
+            // The fresh path bakes the offsets into this Node's own inner_area
+            // (move_with_offsets); the shortcut must mirror that, or any later
+            // measurement that positions children from this Node's cached
+            // inner_area would place them in the old offset coordinate
+            // system, disjoint from the descendants translated below
+            // (2026-11-28, desktop C27 residual seam).
+            layout_node.inner_area.origin.x += offset_x.get();
+            layout_node.inner_area.origin.y += offset_y.get();
 
             let layout_node = layout_node.clone();
 
