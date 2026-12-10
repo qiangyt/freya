@@ -1,0 +1,14 @@
+# Build concurrency cap (2026-12-10 workspace ruling: every rust repo in the
+# putala-workspace pins jobs = 2). The workspace machine runs with the page
+# file DISABLED, so the system commit limit equals physical RAM (~31.2 GB) and
+# the idle headroom is only 4-6 GB; at cargo's default parallelism (one rustc
+# per logical core) concurrent rustc processes exhaust that budget and the
+# failures surface as E0463 "can't find crate" / "only metadata stub" with no
+# memory wording. Controlled experiment 2026-12-09: 9/12 identical rustc
+# check commands failed at default concurrency, 0/12 at 2. Evidence chain:
+# putala-desktop/.cargo/config.toml (same value) and the putala-client-core
+# twin block. Dependency consumers are unaffected -- cargo only reads this
+# config for builds invoked inside this checkout. Raise only after the page
+# file is re-enabled.
+[build]
+jobs = 2
