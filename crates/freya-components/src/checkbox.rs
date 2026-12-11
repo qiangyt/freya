@@ -1,3 +1,4 @@
+use accesskit::Toggled;
 use freya_animation::prelude::*;
 use freya_core::prelude::*;
 use torin::prelude::*;
@@ -60,6 +61,8 @@ define_theme! {
 pub struct Checkbox {
     pub(crate) theme: Option<CheckboxThemePartial>,
     selected: bool,
+    /// Accessible name for screen readers; `None` leaves the node unlabeled.
+    name: Option<Box<str>>,
     key: DiffKey,
     size: f32,
 }
@@ -81,6 +84,7 @@ impl Checkbox {
         Self {
             selected: false,
             theme: None,
+            name: None,
             key: DiffKey::None,
             size: 20.,
         }
@@ -88,6 +92,14 @@ impl Checkbox {
 
     pub fn selected(mut self, selected: bool) -> Self {
         self.selected = selected;
+        self
+    }
+
+    /// Sets the accessible name announced by screen readers for this checkbox
+    /// (the label of its accessibility node). Without it the node is announced
+    /// with its role and checked state only.
+    pub fn a11y_name(mut self, name: impl Into<Box<str>>) -> Self {
+        self.name = Some(name.into());
         self
     }
 
@@ -157,6 +169,12 @@ impl Component for Checkbox {
             .a11y_id(a11y_id)
             .a11y_focusable(Focusable::Enabled)
             .a11y_role(AccessibilityRole::CheckBox)
+            .a11y_builder(|builder| builder.set_toggled(Toggled::from(self.selected)))
+            .a11y_builder(|builder| {
+                if let Some(name) = &self.name {
+                    builder.set_label(name.clone());
+                }
+            })
             .width(Size::px(self.size))
             .height(Size::px(self.size))
             .padding(Gaps::new_all(4.0))
