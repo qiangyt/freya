@@ -242,7 +242,7 @@ pub fn asset_load_completing_after_unmount_does_not_leak() {
 
     impl Component for Tile {
         fn render(&self) -> impl IntoElement {
-            let _asset = use_asset(&self.config);
+            use_asset(&self.config);
             rect()
         }
     }

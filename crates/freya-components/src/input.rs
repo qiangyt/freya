@@ -387,7 +387,6 @@ impl Component for Input {
         // in this component, so the snapshot stays valid across renders.
         let notify_selection_change: Rc<dyn Fn(&RopeEditor)> = {
             let on_selection_change = self.on_selection_change.clone();
-            let selection_snapshot = selection_snapshot.clone();
             Rc::new(move |editor: &RopeEditor| {
                 let Some(on_selection_change) = on_selection_change.as_ref() else {
                     return;

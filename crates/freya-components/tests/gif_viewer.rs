@@ -1,3 +1,5 @@
+#![cfg(feature = "gif")]
+
 use freya::prelude::*;
 use freya_testing::prelude::*;
 
