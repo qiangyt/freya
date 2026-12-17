@@ -19,7 +19,7 @@ fn parse_heading_and_paragraph() {
     // Check heading text
     assert!(paragraphs.iter().any(|p| {
         let para = Paragraph::try_downcast(&*p.element()).unwrap();
-        para.spans.get(0).map(|s| s.text == "Hello").unwrap()
+        para.spans.first().map(|s| s.text == "Hello").unwrap()
     }));
 
     // Check paragraph contains the text
@@ -34,7 +34,7 @@ fn custom_inline_element() {
     fn app() -> impl IntoElement {
         rect().child(
             MarkdownViewer::new("Status: <badge/> ready")
-                .inline_element(|html: String| html.starts_with("<badge").then(|| "New")),
+                .inline_element(|html: String| html.starts_with("<badge").then_some("New")),
         )
     }
 
@@ -92,7 +92,7 @@ fn theme_font_sizes_applied() {
         .iter()
         .find(|p| {
             let para = Paragraph::try_downcast(&*p.element()).unwrap();
-            para.spans.get(0).map(|s| s.text == "H1").unwrap()
+            para.spans.first().map(|s| s.text == "H1").unwrap()
         })
         .expect("H1 not found");
     let para = Paragraph::try_downcast(&*h1.element()).unwrap();
@@ -106,7 +106,7 @@ fn theme_font_sizes_applied() {
         .iter()
         .find(|p| {
             let para = Paragraph::try_downcast(&*p.element()).unwrap();
-            para.spans.get(0).map(|s| s.text == "H2").unwrap()
+            para.spans.first().map(|s| s.text == "H2").unwrap()
         })
         .expect("H2 not found");
     let para_h2 = Paragraph::try_downcast(&*h2.element()).unwrap();
@@ -160,7 +160,7 @@ fn theme_font_sizes_applied() {
         .iter()
         .find(|p| {
             let para = Paragraph::try_downcast(&*p.element()).unwrap();
-            para.spans.get(0).map(|s| s.text == "H").unwrap()
+            para.spans.first().map(|s| s.text == "H").unwrap()
         })
         .expect("table header not found");
     let para_h = Paragraph::try_downcast(&*header.element()).unwrap();

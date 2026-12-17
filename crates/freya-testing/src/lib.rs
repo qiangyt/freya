@@ -189,6 +189,10 @@ pub struct TestingRunner {
 
     accessibility: AccessibilityTree,
 
+    /// The accesskit node each live accessibility id was last emitted with
+    /// (`init` or an incremental update). See [`TestingRunner::emitted_node`].
+    emitted_nodes: HashMap<accesskit::NodeId, accesskit::Node>,
+
     events_receiver: futures_channel::mpsc::UnboundedReceiver<EventsChunk>,
     events_sender: futures_channel::mpsc::UnboundedSender<EventsChunk>,
 
@@ -305,6 +309,7 @@ impl TestingRunner {
             size,
 
             accessibility,
+            emitted_nodes: HashMap::new(),
             platform,
 
             nodes_state,
@@ -383,6 +388,30 @@ impl TestingRunner {
         self.accessibility.bounds_cache.get(&node.id).cloned()
     }
 
+    /// The accesskit node most recently emitted for this node by the
+    /// accessibility update pass: what an assistive technology consumer
+    /// received for it. Returns `None` when nothing has been emitted for the
+    /// node's current id.
+    ///
+    /// Unlike the element's own accessibility data, this is the node after
+    /// the tree pass (children, bounds, inner text and focus action applied),
+    /// and it only changes when an update actually carries the node again.
+    pub fn emitted_node(&self, node: &TestingNode) -> Option<&accesskit::Node> {
+        let tree = self.tree.borrow();
+        let id = tree.accessibility_state.get(&node.id)?.a11y_id;
+        self.emitted_nodes.get(&id)
+    }
+
+    /// Keep the emitted-node record in step with an update pass: ids the pass
+    /// removed leave the record, the nodes it carried replace their entries.
+    fn record_emitted_nodes(&mut self, update: &accesskit::TreeUpdate) {
+        self.emitted_nodes
+            .retain(|id, _| self.accessibility.map.contains_key(id));
+        for (id, node) in &update.nodes {
+            self.emitted_nodes.insert(*id, node.clone());
+        }
+    }
+
     /// Resize the headless window: the faithful mirror of freya-winit's
     /// `WindowEvent::Resized` -> `RedrawRequested` sequence (renderer.rs).
     ///
@@ -433,6 +462,7 @@ impl TestingRunner {
         let accessibility_update = self
             .accessibility
             .process_updates(&mut self.tree.borrow_mut(), &self.events_sender);
+        self.record_emitted_nodes(&accessibility_update);
         self.platform
             .focused_accessibility_id
             .set_if_modified(accessibility_update.focus);
@@ -511,6 +541,7 @@ impl TestingRunner {
         let accessibility_update = self
             .accessibility
             .process_updates(&mut self.tree.borrow_mut(), &self.events_sender);
+        self.record_emitted_nodes(&accessibility_update);
 
         self.platform
             .focused_accessibility_id

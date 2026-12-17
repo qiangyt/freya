@@ -27,6 +27,6 @@ fn selectable_text_drag_selects_text() {
     utils.sync_and_update();
 
     // The selection should match the expected highlight (same expectation as other editor tests)
-    let highlights = utils.find(|_, e| Some(Paragraph::try_downcast(e)?.highlights.clone()));
+    let highlights = utils.find(|_, e| Some(Paragraph::try_downcast(e)?.highlights));
     assert_eq!(highlights, Some(vec![(5, 27)]));
 }
